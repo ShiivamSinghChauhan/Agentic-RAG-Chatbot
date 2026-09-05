@@ -1,7 +1,7 @@
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.checkpoint.sqlite import SqliteSaver
-from langchain_core.messages import HumanMessage, AIMessage, SystemMessage, AnyMessage
+from langchain_core.messages import AnyMessage
 from langchain_groq import ChatGroq
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
@@ -17,7 +17,7 @@ class ChatState(TypedDict):
 def chat_node(state: ChatState)->ChatState:
     chats = state["chat_history"]
     response = llm.invoke(chats)
-    
+
     return {"chat_history": [response]}
 
 
