@@ -35,14 +35,14 @@ def show_chat_history(thread_id):
 
 def generate_new_thread():
     if st.session_state["threads"]:
-        last_thread_id = st.session_state["threads"][-1]
+        latest_thread_id = st.session_state["threads"][0]
 
-        thread_chats_data = chatbot.get_state({"configurable": {"thread_id": last_thread_id}}).values
+        thread_chats_data = chatbot.get_state({"configurable": {"thread_id": latest_thread_id}}).values
         if not thread_chats_data:
-            return last_thread_id
+            return latest_thread_id
 
     thread_id = str(uuid.uuid4())
-    st.session_state["threads"].append(thread_id)
+    st.session_state["threads"].insert(0, thread_id)
 
     return thread_id
 
@@ -54,7 +54,7 @@ if st.sidebar.button("New Chat"):
 
 st.sidebar.header("My conversation")
 
-for thread_id in st.session_state["threads"][::-1]:
+for thread_id in st.session_state["threads"]:
     if st.sidebar.button(str(thread_id)):
         st.session_state["current_thread"] = thread_id
 

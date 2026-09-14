@@ -34,4 +34,4 @@ chatbot = graph.compile(checkpointer=checkpointer)
 
 
 def retrieve_all_threads():
-    return list(set([i.config["configurable"]["thread_id"] for i in checkpointer.list(None)]))
+    return list(dict.fromkeys(i.config["configurable"]["thread_id"] for i in checkpointer.list(None)))
