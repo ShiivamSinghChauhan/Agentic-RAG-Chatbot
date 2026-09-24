@@ -35,3 +35,11 @@ chatbot = graph.compile(checkpointer=checkpointer)
 
 def retrieve_all_threads():
     return list(dict.fromkeys(i.config["configurable"]["thread_id"] for i in checkpointer.list(None)))
+
+
+def get_thread_title(thread_id):
+    state = chatbot.get_state({"configurable": {"thread_id": thread_id}}).values
+    for msg in state.get("chat_history", []):
+        if msg.type == "human":
+            return msg.content[:30]
+    return "Untitled chat"

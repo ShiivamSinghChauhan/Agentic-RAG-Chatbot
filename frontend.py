@@ -1,5 +1,5 @@
 import streamlit as st
-from backend import chatbot, retrieve_all_threads
+from backend import chatbot, retrieve_all_threads, get_thread_title
 from langchain_core.messages import HumanMessage, AIMessageChunk
 import uuid
 
@@ -47,6 +47,9 @@ def generate_new_thread():
     return thread_id
 
 
+if not st.session_state["current_thread"]:
+    st.session_state["current_thread"] = generate_new_thread()
+
 st.sidebar.title("LangGraph Chatbot")
 
 if st.sidebar.button("New Chat"):
@@ -55,12 +58,10 @@ if st.sidebar.button("New Chat"):
 st.sidebar.header("My conversation")
 
 for thread_id in st.session_state["threads"]:
-    if st.sidebar.button(str(thread_id)):
+    is_current = thread_id == st.session_state["current_thread"]
+    if st.sidebar.button(get_thread_title(thread_id), key=thread_id, type="primary" if is_current else "secondary"):
         st.session_state["current_thread"] = thread_id
-
-
-if not st.session_state["current_thread"]:
-    st.session_state["current_thread"] = generate_new_thread()
+        st.rerun()
 
 show_chat_history(st.session_state["current_thread"])
 
