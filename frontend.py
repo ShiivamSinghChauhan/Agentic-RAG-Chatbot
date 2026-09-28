@@ -18,7 +18,7 @@ def load_chats(thread_id):
     if not thread_chats_data:
         return []
 
-    messages = thread_chats_data.get("chat_history", [])
+    messages = thread_chats_data.get("messages", [])
     roles = {"human": "user", "ai": "assistant"}
 
     return [
@@ -71,7 +71,7 @@ if user_message:
         st.text(user_message)
 
     thread_id = st.session_state["current_thread"]
-    input_state = {"chat_history": [HumanMessage(content=user_message)]}
+    input_state = {"messages": [HumanMessage(content=user_message)]}
     config = {
         "configurable": {"thread_id": thread_id},
         "metadata": {"thread_id": thread_id},

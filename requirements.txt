@@ -2,5 +2,7 @@ streamlit
 langgraph
 langgraph-checkpoint-sqlite
 langchain-core
+langchain-community
 langchain-groq
+ddgs
 python-dotenv
