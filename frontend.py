@@ -70,8 +70,13 @@ if user_message:
     with st.chat_message("user"):
         st.text(user_message)
 
+    thread_id = st.session_state["current_thread"]
     input_state = {"chat_history": [HumanMessage(content=user_message)]}
-    config = {"configurable": {"thread_id": st.session_state["current_thread"]}}
+    config = {
+        "configurable": {"thread_id": thread_id},
+        "metadata": {"thread_id": thread_id},
+        "run_name": "chat_turn",
+    }
 
     with st.chat_message("assistant"):
         st.write_stream(
