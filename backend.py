@@ -8,7 +8,9 @@ from langchain_community.tools import DuckDuckGoSearchRun
 from langchain_groq import ChatGroq
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
+import requests
 import sqlite3
+import os
 
 load_dotenv()
 
@@ -35,7 +37,18 @@ def calculator(first_num: float, second_num: float, operation: str) -> dict:
     return {"first_num": first_num, "second_num": second_num, "operation": operation, "result": result}
 
 
-tools = [search_tool, calculator]
+@tool(description="Get the latest stock price for a symbol like AAPL or TSLA")
+def get_stock_price(symbol: str) -> dict:
+    params = {
+        "function": "GLOBAL_QUOTE",
+        "symbol": symbol,
+        "apikey": os.getenv("ALPHA_VANTAGE_API_KEY"),
+    }
+    r = requests.get("https://www.alphavantage.co/query", params=params)
+    return r.json()
+
+
+tools = [search_tool, calculator, get_stock_price]
 llm_with_tools = llm.bind_tools(tools)
 
 

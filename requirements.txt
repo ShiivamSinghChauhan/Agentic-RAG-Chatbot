@@ -5,4 +5,5 @@ langchain-core
 langchain-community
 langchain-groq
 ddgs
+requests
 python-dotenv
