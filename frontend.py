@@ -79,10 +79,25 @@ if user_message:
     }
 
     with st.chat_message("assistant"):
-        st.write_stream(
-            message_chunk.content for message_chunk, metadata in chatbot.stream(
-                input_state,
-                config=config,
-                stream_mode="messages"
-            ) if isinstance(message_chunk, AIMessageChunk)
-        )
+        status = {"box": None}
+
+        def stream_reply():
+            for message_chunk, metadata in chatbot.stream(input_state, config=config, stream_mode="messages"):
+                if not isinstance(message_chunk, AIMessageChunk):
+                    continue
+
+                for tool_call in message_chunk.tool_call_chunks:
+                    if tool_call.get("name"):
+                        label = f"Using {tool_call['name']}..."
+                        if status["box"] is None:
+                            status["box"] = st.status(label, expanded=False)
+                        else:
+                            status["box"].update(label=label, state="running")
+
+                if message_chunk.content:
+                    yield message_chunk.content
+
+        st.write_stream(stream_reply())
+
+        if status["box"] is not None:
+            status["box"].update(label="Done", state="complete")
