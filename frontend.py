@@ -13,18 +13,16 @@ if "current_thread" not in st.session_state:
 
 def load_chats(thread_id):
     config = {"configurable": {"thread_id": thread_id}}
-    thread_chats_data = chatbot.get_state(config).values
+    messages = chatbot.get_state(config).values.get("messages", [])
 
-    if not thread_chats_data:
-        return []
+    conversation = []
+    for msg in messages:
+        if msg.type == "human":
+            conversation.append({"role": "user", "content": msg.content})
+        elif msg.type == "ai" and msg.content:
+            conversation.append({"role": "assistant", "content": msg.content})
 
-    messages = thread_chats_data.get("messages", [])
-    roles = {"human": "user", "ai": "assistant"}
-
-    return [
-        {"role": roles.get(msg.type, msg.type), "content": msg.content}
-        for msg in messages
-    ]
+    return conversation
 
 
 def show_chat_history(thread_id):
