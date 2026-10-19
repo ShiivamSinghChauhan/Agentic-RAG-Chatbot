@@ -4,6 +4,11 @@ langgraph-checkpoint-sqlite
 langchain-core
 langchain-community
 langchain-groq
+langchain-huggingface
+langchain-text-splitters
+sentence-transformers
+faiss-cpu
+pypdf
 ddgs
 requests
 python-dotenv

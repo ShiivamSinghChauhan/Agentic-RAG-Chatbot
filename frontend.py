@@ -1,5 +1,6 @@
 import streamlit as st
 from backend import chatbot, retrieve_all_threads, get_thread_title
+from rag import ingest_pdf, get_document
 from langchain_core.messages import HumanMessage, AIMessageChunk
 import uuid
 
@@ -52,6 +53,19 @@ st.sidebar.title("LangGraph Chatbot")
 
 if st.sidebar.button("New Chat"):
     st.session_state["current_thread"] = generate_new_thread()
+
+current_thread = st.session_state["current_thread"]
+
+uploaded_pdf = st.sidebar.file_uploader("Upload a PDF", type=["pdf"], key=f"pdf_{current_thread}")
+document = get_document(current_thread)
+
+if uploaded_pdf and (not document or document["filename"] != uploaded_pdf.name):
+    with st.sidebar.status("Indexing PDF...") as status_box:
+        document = ingest_pdf(uploaded_pdf.getvalue(), current_thread, uploaded_pdf.name)
+        status_box.update(label="PDF indexed", state="complete")
+
+if document:
+    st.sidebar.success(f"Using {document['filename']} ({document['pages']} pages, {document['chunks']} chunks)")
 
 st.sidebar.header("My conversation")
 
