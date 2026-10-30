@@ -2,12 +2,14 @@ from langgraph.graph import StateGraph, START
 from langgraph.graph.message import add_messages
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.prebuilt import ToolNode, tools_condition
-from langchain_core.messages import AnyMessage
+from langchain_core.messages import AnyMessage, SystemMessage
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from langchain_community.tools import DuckDuckGoSearchRun
 from langchain_groq import ChatGroq
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
+from rag import get_retriever, get_document
 import requests
 import sqlite3
 import os
@@ -48,15 +50,37 @@ def get_stock_price(symbol: str) -> dict:
     return r.json()
 
 
-tools = [search_tool, calculator, get_stock_price]
+@tool(description="Search the pdf uploaded in this chat. Always pass the thread_id of the chat.")
+def rag_tool(query: str, thread_id: str) -> dict:
+    retriever = get_retriever(thread_id)
+    if retriever is None:
+        return {"error": "No pdf uploaded in this chat yet"}
+
+    result = retriever.invoke(query)
+    return {
+        "query": query,
+        "context": [doc.page_content for doc in result],
+        "metadata": [doc.metadata for doc in result],
+        "source_file": get_document(thread_id)["filename"],
+    }
+
+
+tools = [search_tool, calculator, get_stock_price, rag_tool]
 llm_with_tools = llm.bind_tools(tools)
 
 
 class ChatState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
 
-def chat_node(state: ChatState)->ChatState:
-    response = llm_with_tools.invoke(state["messages"])
+def chat_node(state: ChatState, config: RunnableConfig)->ChatState:
+    thread_id = config["configurable"]["thread_id"]
+    system_message = SystemMessage(content=(
+        "You are a helpful assistant. For questions about the uploaded pdf call rag_tool "
+        f"with thread_id {thread_id}. You can also use web search, the calculator and the "
+        "stock price tool when needed. If there is no pdf, ask the user to upload one."
+    ))
+
+    response = llm_with_tools.invoke([system_message, *state["messages"]], config=config)
     return {"messages": [response]}
 
 
