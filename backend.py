@@ -50,8 +50,9 @@ def get_stock_price(symbol: str) -> dict:
     return r.json()
 
 
-@tool(description="Search the pdf uploaded in this chat. Always pass the thread_id of the chat.")
-def rag_tool(query: str, thread_id: str) -> dict:
+@tool(description="Search the pdf uploaded in this chat")
+def rag_tool(query: str, config: RunnableConfig) -> dict:
+    thread_id = config["configurable"]["thread_id"]
     retriever = get_retriever(thread_id)
     if retriever is None:
         return {"error": "No pdf uploaded in this chat yet"}
@@ -73,11 +74,10 @@ class ChatState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
 
 def chat_node(state: ChatState, config: RunnableConfig)->ChatState:
-    thread_id = config["configurable"]["thread_id"]
     system_message = SystemMessage(content=(
-        "You are a helpful assistant. For questions about the uploaded pdf call rag_tool "
-        f"with thread_id {thread_id}. You can also use web search, the calculator and the "
-        "stock price tool when needed. If there is no pdf, ask the user to upload one."
+        "You are a helpful assistant. For questions about the uploaded pdf call rag_tool. "
+        "You can also use web search, the calculator and the stock price tool when needed. "
+        "If there is no pdf, ask the user to upload one."
     ))
 
     response = llm_with_tools.invoke([system_message, *state["messages"]], config=config)
