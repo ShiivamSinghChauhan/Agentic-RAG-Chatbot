@@ -7,3 +7,4 @@ chatbot.db-shm
 chatbot.db-wal
 test.py
 .venv/
+vectorstores/
