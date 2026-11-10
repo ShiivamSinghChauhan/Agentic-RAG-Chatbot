@@ -9,7 +9,7 @@ from langchain_community.tools import DuckDuckGoSearchRun
 from langchain_groq import ChatGroq
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
-from rag import get_retriever, get_document
+from rag import get_retriever
 import requests
 import sqlite3
 import os
@@ -62,7 +62,6 @@ def rag_tool(query: str, config: RunnableConfig) -> dict:
         "query": query,
         "context": [doc.page_content for doc in result],
         "metadata": [doc.metadata for doc in result],
-        "source_file": get_document(thread_id)["filename"],
     }
 
 

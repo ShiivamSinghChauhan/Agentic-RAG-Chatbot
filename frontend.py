@@ -1,6 +1,6 @@
 import streamlit as st
 from backend import chatbot, retrieve_all_threads, get_thread_title
-from rag import ingest_pdf, get_document
+from rag import ingest_pdf, get_documents
 from langchain_core.messages import HumanMessage, AIMessageChunk
 import uuid
 
@@ -56,16 +56,20 @@ if st.sidebar.button("New Chat"):
 
 current_thread = st.session_state["current_thread"]
 
-uploaded_pdf = st.sidebar.file_uploader("Upload a PDF", type=["pdf"], key=f"pdf_{current_thread}")
-document = get_document(current_thread)
+uploaded_pdfs = st.sidebar.file_uploader(
+    "Upload PDFs", type=["pdf"], accept_multiple_files=True, key=f"pdf_{current_thread}"
+)
+indexed = [doc["filename"] for doc in get_documents(current_thread)]
 
-if uploaded_pdf and (not document or document["filename"] != uploaded_pdf.name):
-    with st.sidebar.status("Indexing PDF...") as status_box:
-        document = ingest_pdf(uploaded_pdf.getvalue(), current_thread, uploaded_pdf.name)
-        status_box.update(label="PDF indexed", state="complete")
+for pdf in uploaded_pdfs:
+    if pdf.name in indexed:
+        continue
+    with st.sidebar.status(f"Indexing {pdf.name}...") as status_box:
+        ingest_pdf(pdf.getvalue(), current_thread, pdf.name)
+        status_box.update(label=f"{pdf.name} indexed", state="complete")
 
-if document:
-    st.sidebar.success(f"Using {document['filename']} ({document['pages']} pages, {document['chunks']} chunks)")
+for doc in get_documents(current_thread):
+    st.sidebar.caption(f"{doc['filename']} - {doc['pages']} pages, {doc['chunks']} chunks")
 
 st.sidebar.header("My conversation")
 

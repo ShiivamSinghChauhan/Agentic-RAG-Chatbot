@@ -29,14 +29,23 @@ def ingest_pdf(file_bytes, thread_id, filename):
     finally:
         os.remove(path)
 
+    for page in pages:
+        page.metadata["source"] = filename
+
     chunks = splitter.split_documents(pages)
-    vector_store = FAISS.from_documents(chunks, embeddings)
+
+    vector_store = get_vector_store(thread_id)
+    if vector_store is None:
+        vector_store = FAISS.from_documents(chunks, embeddings)
+        vector_stores[thread_id] = vector_store
+    else:
+        vector_store.add_documents(chunks)
     vector_store.save_local(thread_dir(thread_id))
-    vector_stores[thread_id] = vector_store
 
     document = {"filename": filename, "pages": len(pages), "chunks": len(chunks)}
-    with open(os.path.join(thread_dir(thread_id), "document.json"), "w") as f:
-        json.dump(document, f)
+    documents = get_documents(thread_id) + [document]
+    with open(os.path.join(thread_dir(thread_id), "documents.json"), "w") as f:
+        json.dump(documents, f)
 
     return document
 
@@ -56,9 +65,9 @@ def get_retriever(thread_id):
     return vector_store.as_retriever(search_type="similarity", search_kwargs={"k": 4})
 
 
-def get_document(thread_id):
-    path = os.path.join(thread_dir(thread_id), "document.json")
+def get_documents(thread_id):
+    path = os.path.join(thread_dir(thread_id), "documents.json")
     if not os.path.exists(path):
-        return None
+        return []
     with open(path) as f:
         return json.load(f)
