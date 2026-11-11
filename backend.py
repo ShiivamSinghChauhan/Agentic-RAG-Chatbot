@@ -4,68 +4,15 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_core.messages import AnyMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
-from langchain_core.tools import tool
-from langchain_community.tools import DuckDuckGoSearchRun
 from langchain_groq import ChatGroq
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
-from rag import get_retriever
-import requests
+from tools import tools
 import sqlite3
-import os
 
 load_dotenv()
 
 llm = ChatGroq(model="openai/gpt-oss-20b", streaming=True)
-
-search_tool = DuckDuckGoSearchRun(region="us-en")
-
-
-@tool(description="Do basic arithmetic on two numbers. operation can be add, sub, mul or div")
-def calculator(first_num: float, second_num: float, operation: str) -> dict:
-    if operation == "add":
-        result = first_num + second_num
-    elif operation == "sub":
-        result = first_num - second_num
-    elif operation == "mul":
-        result = first_num * second_num
-    elif operation == "div":
-        if second_num == 0:
-            return {"error": "can't divide by zero"}
-        result = first_num / second_num
-    else:
-        return {"error": f"unsupported operation '{operation}'"}
-
-    return {"first_num": first_num, "second_num": second_num, "operation": operation, "result": result}
-
-
-@tool(description="Get the latest stock price for a symbol like AAPL or TSLA")
-def get_stock_price(symbol: str) -> dict:
-    params = {
-        "function": "GLOBAL_QUOTE",
-        "symbol": symbol,
-        "apikey": os.getenv("ALPHA_VANTAGE_API_KEY"),
-    }
-    r = requests.get("https://www.alphavantage.co/query", params=params)
-    return r.json()
-
-
-@tool(description="Search the pdf uploaded in this chat")
-def rag_tool(query: str, config: RunnableConfig) -> dict:
-    thread_id = config["configurable"]["thread_id"]
-    retriever = get_retriever(thread_id)
-    if retriever is None:
-        return {"error": "No pdf uploaded in this chat yet"}
-
-    result = retriever.invoke(query)
-    return {
-        "query": query,
-        "context": [doc.page_content for doc in result],
-        "metadata": [doc.metadata for doc in result],
-    }
-
-
-tools = [search_tool, calculator, get_stock_price, rag_tool]
 llm_with_tools = llm.bind_tools(tools)
 
 
@@ -74,7 +21,7 @@ class ChatState(TypedDict):
 
 def chat_node(state: ChatState, config: RunnableConfig)->ChatState:
     system_message = SystemMessage(content=(
-        "You are a helpful assistant. For questions about the uploaded pdf call rag_tool. "
+        "You are a helpful assistant. For questions about the uploaded pdfs call search_documents. "
         "You can also use web search, the calculator and the stock price tool when needed. "
         "If there is no pdf, ask the user to upload one."
     ))
