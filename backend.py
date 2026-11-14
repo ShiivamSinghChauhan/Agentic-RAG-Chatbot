@@ -8,6 +8,7 @@ from langchain_groq import ChatGroq
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
 from tools import tools
+from rag import get_documents
 import sqlite3
 
 load_dotenv()
@@ -19,13 +20,25 @@ llm_with_tools = llm.bind_tools(tools)
 class ChatState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]
 
-def chat_node(state: ChatState, config: RunnableConfig)->ChatState:
-    system_message = SystemMessage(content=(
-        "You are a helpful assistant. For questions about the uploaded pdfs call search_documents. "
-        "You can also use web search, the calculator and the stock price tool when needed. "
-        "If there is no pdf, ask the user to upload one."
+def build_system_message(thread_id):
+    documents = get_documents(thread_id)
+    if documents:
+        names = ", ".join(doc["filename"] for doc in documents)
+        pdf_note = (
+            f"The user has uploaded these pdfs in this chat: {names}. Use search_documents for "
+            "anything that might be answered from them and mention the file and page numbers you used."
+        )
+    else:
+        pdf_note = "No pdf is uploaded in this chat yet. If the user asks about a document, tell them to upload it from the sidebar."
+
+    return SystemMessage(content=(
+        "You are a helpful assistant. You can search the web, use the calculator and "
+        f"look up stock prices when needed. {pdf_note}"
     ))
 
+
+def chat_node(state: ChatState, config: RunnableConfig)->ChatState:
+    system_message = build_system_message(config["configurable"]["thread_id"])
     response = llm_with_tools.invoke([system_message, *state["messages"]], config=config)
     return {"messages": [response]}
 

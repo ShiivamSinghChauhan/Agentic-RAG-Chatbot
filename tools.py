@@ -49,8 +49,14 @@ def search_documents(query: str, config: RunnableConfig) -> dict:
     result = retriever.invoke(query)
     return {
         "query": query,
-        "context": [doc.page_content for doc in result],
-        "metadata": [doc.metadata for doc in result],
+        "results": [
+            {
+                "file": doc.metadata.get("source"),
+                "page": doc.metadata.get("page", 0) + 1,
+                "content": doc.page_content,
+            }
+            for doc in result
+        ],
     }
 
 
