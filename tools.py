@@ -2,12 +2,13 @@ import os
 
 import requests
 from langchain_community.tools import DuckDuckGoSearchRun
+from langchain_community.utilities import DuckDuckGoSearchAPIWrapper
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
 from rag import get_retriever
 
-search_tool = DuckDuckGoSearchRun(region="us-en")
+search_tool = DuckDuckGoSearchRun(api_wrapper=DuckDuckGoSearchAPIWrapper(region="us-en"))
 
 
 @tool(description="Do basic arithmetic on two numbers. operation can be add, sub, mul or div")
@@ -35,8 +36,24 @@ def get_stock_price(symbol: str) -> dict:
         "symbol": symbol,
         "apikey": os.getenv("ALPHA_VANTAGE_API_KEY"),
     }
-    r = requests.get("https://www.alphavantage.co/query", params=params)
-    return r.json()
+    try:
+        r = requests.get("https://www.alphavantage.co/query", params=params, timeout=10)
+        r.raise_for_status()
+    except requests.RequestException as e:
+        return {"error": f"couldn't reach alpha vantage: {e}"}
+
+    data = r.json()
+    quote = data.get("Global Quote")
+    if not quote:
+        return {"error": data.get("Error Message") or data.get("Information") or f"no price found for {symbol}"}
+
+    return {
+        "symbol": quote.get("01. symbol"),
+        "price": quote.get("05. price"),
+        "change": quote.get("09. change"),
+        "change_percent": quote.get("10. change percent"),
+        "latest_trading_day": quote.get("07. latest trading day"),
+    }
 
 
 @tool(description="Search the pdfs the user uploaded in this chat")

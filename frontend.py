@@ -11,6 +11,9 @@ if "threads" not in st.session_state:
 if "current_thread" not in st.session_state:
     st.session_state["current_thread"] = ""
 
+if "failed_pdfs" not in st.session_state:
+    st.session_state["failed_pdfs"] = {}
+
 
 def load_chats(thread_id):
     config = {"configurable": {"thread_id": thread_id}}
@@ -64,9 +67,17 @@ indexed = [doc["filename"] for doc in get_documents(current_thread)]
 for pdf in uploaded_pdfs:
     if pdf.name in indexed:
         continue
+    if pdf.file_id in st.session_state["failed_pdfs"]:
+        st.sidebar.warning(st.session_state["failed_pdfs"][pdf.file_id])
+        continue
+
     with st.sidebar.status(f"Indexing {pdf.name}...") as status_box:
-        ingest_pdf(pdf.getvalue(), current_thread, pdf.name)
-        status_box.update(label=f"{pdf.name} indexed", state="complete")
+        try:
+            ingest_pdf(pdf.getvalue(), current_thread, pdf.name)
+            status_box.update(label=f"{pdf.name} indexed", state="complete")
+        except ValueError as e:
+            st.session_state["failed_pdfs"][pdf.file_id] = str(e)
+            status_box.update(label=str(e), state="error")
 
 for doc in get_documents(current_thread):
     st.sidebar.caption(f"{doc['filename']} - {doc['pages']} pages, {doc['chunks']} chunks")

@@ -48,7 +48,7 @@ checkpointer = SqliteSaver(conn=conn)
 graph = StateGraph(ChatState)
 
 graph.add_node("chat_node", chat_node)
-graph.add_node("tools", ToolNode(tools))
+graph.add_node("tools", ToolNode(tools, handle_tool_errors=True))
 
 graph.add_edge(START, "chat_node")
 graph.add_conditional_edges("chat_node", tools_condition)

@@ -32,7 +32,9 @@ def ingest_pdf(file_bytes, thread_id, filename):
     for page in pages:
         page.metadata["source"] = filename
 
-    chunks = splitter.split_documents(pages)
+    chunks = splitter.split_documents([page for page in pages if page.page_content.strip()])
+    if not chunks:
+        raise ValueError(f"Couldn't find any text in {filename}, it might be a scanned pdf")
 
     vector_store = get_vector_store(thread_id)
     if vector_store is None:
