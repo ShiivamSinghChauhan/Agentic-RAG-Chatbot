@@ -8,7 +8,7 @@ from langchain_groq import ChatGroq
 from typing import TypedDict, Annotated
 from dotenv import load_dotenv
 from tools import tools
-from rag import get_documents
+from rag import get_documents, delete_documents
 import sqlite3
 
 load_dotenv()
@@ -67,3 +67,8 @@ def get_thread_title(thread_id):
         if msg.type == "human":
             return msg.content[:30]
     return "Untitled chat"
+
+
+def delete_thread(thread_id):
+    checkpointer.delete_thread(thread_id)
+    delete_documents(thread_id)

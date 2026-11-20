@@ -1,5 +1,5 @@
 import streamlit as st
-from backend import chatbot, retrieve_all_threads, get_thread_title
+from backend import chatbot, retrieve_all_threads, get_thread_title, delete_thread
 from rag import ingest_pdf, get_documents
 from langchain_core.messages import HumanMessage, AIMessageChunk
 import uuid
@@ -86,8 +86,22 @@ st.sidebar.header("My conversation")
 
 for thread_id in st.session_state["threads"]:
     is_current = thread_id == st.session_state["current_thread"]
-    if st.sidebar.button(get_thread_title(thread_id), key=thread_id, type="primary" if is_current else "secondary"):
+    open_col, delete_col = st.sidebar.columns([5, 1])
+
+    if open_col.button(
+        get_thread_title(thread_id),
+        key=thread_id,
+        type="primary" if is_current else "secondary",
+        width="stretch",
+    ):
         st.session_state["current_thread"] = thread_id
+        st.rerun()
+
+    if delete_col.button("🗑", key=f"delete_{thread_id}"):
+        delete_thread(thread_id)
+        st.session_state["threads"].remove(thread_id)
+        if is_current:
+            st.session_state["current_thread"] = generate_new_thread()
         st.rerun()
 
 show_chat_history(st.session_state["current_thread"])

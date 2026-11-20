@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import tempfile
 
 from langchain_community.document_loaders import PyPDFLoader
@@ -65,6 +66,11 @@ def get_retriever(thread_id):
     if vector_store is None:
         return None
     return vector_store.as_retriever(search_type="similarity", search_kwargs={"k": 4})
+
+
+def delete_documents(thread_id):
+    vector_stores.pop(thread_id, None)
+    shutil.rmtree(thread_dir(thread_id), ignore_errors=True)
 
 
 def get_documents(thread_id):
