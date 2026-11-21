@@ -4,6 +4,7 @@ from rag import ingest_pdf, get_documents
 from langchain_core.messages import HumanMessage, AIMessageChunk
 import uuid
 
+st.set_page_config(page_title="Agentic RAG Chatbot", page_icon="📄")
 
 if "threads" not in st.session_state:
     st.session_state["threads"] = retrieve_all_threads()
@@ -32,7 +33,7 @@ def load_chats(thread_id):
 def show_chat_history(thread_id):
     for msg in load_chats(thread_id):
         with st.chat_message(msg["role"]):
-            st.text(msg["content"])
+            st.markdown(msg["content"])
 
 
 def generate_new_thread():
@@ -52,15 +53,16 @@ def generate_new_thread():
 if not st.session_state["current_thread"]:
     st.session_state["current_thread"] = generate_new_thread()
 
-st.sidebar.title("LangGraph Chatbot")
+st.sidebar.title("Agentic RAG Chatbot")
 
-if st.sidebar.button("New Chat"):
+if st.sidebar.button("New Chat", width="stretch"):
     st.session_state["current_thread"] = generate_new_thread()
 
 current_thread = st.session_state["current_thread"]
 
+st.sidebar.subheader("Documents")
 uploaded_pdfs = st.sidebar.file_uploader(
-    "Upload PDFs", type=["pdf"], accept_multiple_files=True, key=f"pdf_{current_thread}"
+    "Upload PDFs for this chat", type=["pdf"], accept_multiple_files=True, key=f"pdf_{current_thread}"
 )
 indexed = [doc["filename"] for doc in get_documents(current_thread)]
 
@@ -82,7 +84,7 @@ for pdf in uploaded_pdfs:
 for doc in get_documents(current_thread):
     st.sidebar.caption(f"{doc['filename']} - {doc['pages']} pages, {doc['chunks']} chunks")
 
-st.sidebar.header("My conversation")
+st.sidebar.subheader("Conversations")
 
 for thread_id in st.session_state["threads"]:
     is_current = thread_id == st.session_state["current_thread"]
@@ -104,18 +106,17 @@ for thread_id in st.session_state["threads"]:
             st.session_state["current_thread"] = generate_new_thread()
         st.rerun()
 
-show_chat_history(st.session_state["current_thread"])
+show_chat_history(current_thread)
 
-user_message = st.chat_input("Type Here")
+user_message = st.chat_input("Ask anything, or ask about your pdfs")
 if user_message:
     with st.chat_message("user"):
-        st.text(user_message)
+        st.markdown(user_message)
 
-    thread_id = st.session_state["current_thread"]
     input_state = {"messages": [HumanMessage(content=user_message)]}
     config = {
-        "configurable": {"thread_id": thread_id},
-        "metadata": {"thread_id": thread_id},
+        "configurable": {"thread_id": current_thread},
+        "metadata": {"thread_id": current_thread},
         "run_name": "chat_turn",
     }
 
