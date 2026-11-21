@@ -2,6 +2,7 @@ import json
 import os
 import shutil
 import tempfile
+from functools import lru_cache
 
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_community.vectorstores import FAISS
@@ -10,10 +11,14 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 STORE_DIR = "vectorstores"
 
-embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
 
 vector_stores = {}
+
+
+@lru_cache(maxsize=1)
+def get_embeddings():
+    return HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
 
 def thread_dir(thread_id):
@@ -39,7 +44,7 @@ def ingest_pdf(file_bytes, thread_id, filename):
 
     vector_store = get_vector_store(thread_id)
     if vector_store is None:
-        vector_store = FAISS.from_documents(chunks, embeddings)
+        vector_store = FAISS.from_documents(chunks, get_embeddings())
         vector_stores[thread_id] = vector_store
     else:
         vector_store.add_documents(chunks)
@@ -56,7 +61,7 @@ def ingest_pdf(file_bytes, thread_id, filename):
 def get_vector_store(thread_id):
     if thread_id not in vector_stores and os.path.exists(os.path.join(thread_dir(thread_id), "index.faiss")):
         vector_stores[thread_id] = FAISS.load_local(
-            thread_dir(thread_id), embeddings, allow_dangerous_deserialization=True
+            thread_dir(thread_id), get_embeddings(), allow_dangerous_deserialization=True
         )
     return vector_stores.get(thread_id)
 
