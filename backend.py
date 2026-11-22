@@ -10,10 +10,11 @@ from dotenv import load_dotenv
 from tools import tools
 from rag import get_documents, delete_documents
 import sqlite3
+import os
 
 load_dotenv()
 
-llm = ChatGroq(model="openai/gpt-oss-20b", streaming=True)
+llm = ChatGroq(model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"), streaming=True)
 llm_with_tools = llm.bind_tools(tools)
 
 
