@@ -1,7 +1,8 @@
 import streamlit as st
 from backend import chatbot, retrieve_all_threads, get_thread_title, delete_thread
 from rag import ingest_pdf, get_documents
-from langchain_core.messages import HumanMessage, AIMessageChunk
+from langchain_core.messages import HumanMessage, AIMessageChunk, ToolMessage
+import json
 import uuid
 
 st.set_page_config(page_title="Agentic RAG Chatbot", page_icon="📄")
@@ -16,16 +17,35 @@ if "failed_pdfs" not in st.session_state:
     st.session_state["failed_pdfs"] = {}
 
 
+def get_sources(tool_message):
+    if tool_message.name != "search_documents":
+        return []
+    try:
+        data = json.loads(tool_message.content)
+    except (json.JSONDecodeError, TypeError):
+        return []
+    return [f"{r['file']} (page {r['page']})" for r in data.get("results", [])]
+
+
+def show_sources(sources):
+    if sources:
+        st.caption("Sources: " + ", ".join(dict.fromkeys(sources)))
+
+
 def load_chats(thread_id):
     config = {"configurable": {"thread_id": thread_id}}
     messages = chatbot.get_state(config).values.get("messages", [])
 
     conversation = []
+    sources = []
     for msg in messages:
         if msg.type == "human":
-            conversation.append({"role": "user", "content": msg.content})
+            conversation.append({"role": "user", "content": msg.content, "sources": []})
+        elif msg.type == "tool":
+            sources.extend(get_sources(msg))
         elif msg.type == "ai" and msg.content:
-            conversation.append({"role": "assistant", "content": msg.content})
+            conversation.append({"role": "assistant", "content": msg.content, "sources": sources})
+            sources = []
 
     return conversation
 
@@ -34,6 +54,7 @@ def show_chat_history(thread_id):
     for msg in load_chats(thread_id):
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])
+            show_sources(msg["sources"])
 
 
 def generate_new_thread():
@@ -122,9 +143,14 @@ if user_message:
 
     with st.chat_message("assistant"):
         status = {"box": None}
+        sources = []
 
         def stream_reply():
             for message_chunk, metadata in chatbot.stream(input_state, config=config, stream_mode="messages"):
+                if isinstance(message_chunk, ToolMessage):
+                    sources.extend(get_sources(message_chunk))
+                    continue
+
                 if not isinstance(message_chunk, AIMessageChunk):
                     continue
 
@@ -143,3 +169,5 @@ if user_message:
 
         if status["box"] is not None:
             status["box"].update(label="Done", state="complete")
+
+        show_sources(sources)
