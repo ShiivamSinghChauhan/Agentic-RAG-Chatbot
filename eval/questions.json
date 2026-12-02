@@ -1,0 +1,109 @@
+{
+  "pdf": "handbook.pdf",
+  "questions": [
+    {
+      "question": "How many days of paid annual leave do employees get?",
+      "reference": "Employees get 24 days of paid annual leave a year, accruing at 2 days per month.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "How many unused leave days can I carry over to next year?",
+      "reference": "Up to 10 unused days can be carried over to the next calendar year. Anything above 10 days lapses on 31 December.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "When do I need a doctor's note for sick leave?",
+      "reference": "A doctor's note is needed when sick leave is more than 2 consecutive days.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "How long is parental leave?",
+      "reference": "Parental leave is 26 weeks for the primary caregiver and 4 weeks for the secondary caregiver, and can be taken any time in the first year after a birth or adoption.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "How many days a week can I work from home?",
+      "reference": "Employees can work remotely up to 3 days a week. Wednesday is Team Wednesday, when all teams work from the office.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "Is there any allowance for setting up a home office?",
+      "reference": "New joiners get a one-time home office allowance of Rs. 15,000, and the bill has to be submitted through ExpenseDesk within 60 days of joining.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "What is the hotel limit when I travel to a metro city?",
+      "reference": "The hotel limit is Rs. 7,500 per night in metro cities and Rs. 5,000 per night elsewhere.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "What is the deadline for submitting expense claims?",
+      "reference": "Expense claims must be submitted on ExpenseDesk within 30 days of spending the money, otherwise they are not reimbursed.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "Can I fly premium economy on a long international trip?",
+      "reference": "Yes. International flights longer than 8 hours can be booked in premium economy. Domestic flights are economy.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "What should I do if my laptop gets stolen?",
+      "reference": "Report it to IT within 24 hours at it-help@brightpath.example so the device can be locked and wiped.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "What happens if I don't finish the quarterly security training?",
+      "reference": "Access to the cloud console is suspended if the security training is more than 30 days overdue.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "When are promotions decided?",
+      "reference": "Promotions and salary revisions are decided only in the October review cycle and take effect from 1 November.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "How much is the learning budget and does it cover conferences?",
+      "reference": "The annual learning budget is Rs. 50,000 for courses, certifications and books. Up to 2 conferences a year are allowed with manager approval, and conference tickets and travel are paid separately from the learning budget.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "Who is covered under the health insurance?",
+      "reference": "The health insurance is a Rs. 10 lakh family floater covering the employee, spouse, up to two children and parents.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "What is the notice period for a people manager after probation?",
+      "reference": "After probation the notice period is 90 days for people managers and 60 days for everyone else.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "What are the core working hours?",
+      "reference": "Core hours are 11:00 to 16:00 IST, Monday to Friday.",
+      "expected_tool": "search_documents"
+    },
+    {
+      "question": "What's the weather like in Bengaluru right now?",
+      "expected_tool": "get_weather"
+    },
+    {
+      "question": "Convert 250 US dollars to Indian rupees",
+      "expected_tool": "convert_currency"
+    },
+    {
+      "question": "What is Apple's stock price today?",
+      "expected_tool": "get_stock_price"
+    },
+    {
+      "question": "What are the latest news headlines about ISRO?",
+      "expected_tool": "web_search"
+    },
+    {
+      "question": "What is 18% of 4750?",
+      "expected_tool": "calculator"
+    },
+    {
+      "question": "Write a two line poem about the monsoon",
+      "expected_tool": null
+    }
+  ]
+}

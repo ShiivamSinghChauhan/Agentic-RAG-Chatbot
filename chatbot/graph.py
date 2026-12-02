@@ -1,18 +1,23 @@
 from langgraph.graph import StateGraph, START
 from langgraph.graph.message import add_messages
-from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.prebuilt import ToolNode, tools_condition
 from langchain_core.messages import AnyMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_groq import ChatGroq
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 from typing import TypedDict, Annotated
+from datetime import date
 from dotenv import load_dotenv
-from tools import tools
-from rag import get_documents, delete_documents
-import sqlite3
+from chatbot.tools import tools
+from chatbot.rag import get_documents, delete_documents
+import atexit
 import os
 
 load_dotenv()
+
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/chatbot")
 
 llm = ChatGroq(model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"), streaming=True)
 llm_with_tools = llm.bind_tools(tools)
@@ -33,8 +38,10 @@ def build_system_message(thread_id):
         pdf_note = "No pdf is uploaded in this chat yet. If the user asks about a document, tell them to upload it from the sidebar."
 
     return SystemMessage(content=(
-        "You are a helpful assistant. You can search the web, use the calculator and "
-        f"look up stock prices when needed. {pdf_note}"
+        f"You are a helpful assistant. Today is {date.today():%d %B %Y}. "
+        "Use web_search for news or anything that changes over time, get_weather for weather, "
+        "convert_currency for exchange rates, get_stock_price for stock prices and the calculator for math. "
+        f"Answer directly when you don't need a tool. {pdf_note}"
     ))
 
 
@@ -44,8 +51,16 @@ def chat_node(state: ChatState, config: RunnableConfig)->ChatState:
     return {"messages": [response]}
 
 
-conn = sqlite3.connect(database="chatbot.db", check_same_thread=False)
-checkpointer = SqliteSaver(conn=conn)
+pool = ConnectionPool(
+    conninfo=DATABASE_URL,
+    max_size=10,
+    open=True,
+    kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+)
+atexit.register(pool.close)
+checkpointer = PostgresSaver(pool)
+checkpointer.setup()
+
 graph = StateGraph(ChatState)
 
 graph.add_node("chat_node", chat_node)

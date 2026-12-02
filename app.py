@@ -1,11 +1,20 @@
 import streamlit as st
-from backend import chatbot, retrieve_all_threads, get_thread_title, delete_thread
-from rag import ingest_pdf, get_documents
+from chatbot.graph import chatbot, retrieve_all_threads, get_thread_title, delete_thread
+from chatbot.rag import ingest_pdf, get_documents
 from langchain_core.messages import HumanMessage, AIMessageChunk, ToolMessage
 import json
 import uuid
 
 st.set_page_config(page_title="Agentic RAG Chatbot", page_icon="📄")
+
+TOOL_LABELS = {
+    "web_search": "Searching the web",
+    "search_documents": "Searching your pdfs",
+    "get_stock_price": "Checking the stock price",
+    "get_weather": "Checking the weather",
+    "convert_currency": "Converting currency",
+    "calculator": "Calculating",
+}
 
 if "threads" not in st.session_state:
     st.session_state["threads"] = retrieve_all_threads()
@@ -138,12 +147,14 @@ if user_message:
     config = {
         "configurable": {"thread_id": current_thread},
         "metadata": {"thread_id": current_thread},
+        "tags": ["streamlit"],
         "run_name": "chat_turn",
     }
 
     with st.chat_message("assistant"):
         status = {"box": None}
         sources = []
+        used_tools = []
 
         def stream_reply():
             for message_chunk, metadata in chatbot.stream(input_state, config=config, stream_mode="messages"):
@@ -155,12 +166,16 @@ if user_message:
                     continue
 
                 for tool_call in message_chunk.tool_call_chunks:
-                    if tool_call.get("name"):
-                        label = f"Using {tool_call['name']}..."
-                        if status["box"] is None:
-                            status["box"] = st.status(label, expanded=False)
-                        else:
-                            status["box"].update(label=label, state="running")
+                    name = tool_call.get("name")
+                    if not name:
+                        continue
+
+                    used_tools.append(name)
+                    label = TOOL_LABELS.get(name, f"Using {name}") + "..."
+                    if status["box"] is None:
+                        status["box"] = st.status(label, expanded=False)
+                    else:
+                        status["box"].update(label=label, state="running")
 
                 if message_chunk.content:
                     yield message_chunk.content
@@ -168,6 +183,6 @@ if user_message:
         st.write_stream(stream_reply())
 
         if status["box"] is not None:
-            status["box"].update(label="Done", state="complete")
+            status["box"].update(label="Used " + ", ".join(dict.fromkeys(used_tools)), state="complete")
 
         show_sources(sources)

@@ -1,10 +1,7 @@
-/__pycache__
+__pycache__/
+.venv/
 .env
 pre.ipynb
 steps
-chatbot.db
-chatbot.db-shm
-chatbot.db-wal
 test.py
-.venv/
 vectorstores/
