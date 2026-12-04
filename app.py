@@ -16,8 +16,12 @@ TOOL_LABELS = {
     "calculator": "Calculating",
 }
 
+if "user" not in st.query_params:
+    st.query_params["user"] = uuid.uuid4().hex
+user_id = st.query_params["user"]
+
 if "threads" not in st.session_state:
-    st.session_state["threads"] = retrieve_all_threads()
+    st.session_state["threads"] = retrieve_all_threads(user_id)
 
 if "current_thread" not in st.session_state:
     st.session_state["current_thread"] = ""
@@ -146,7 +150,7 @@ if user_message:
     input_state = {"messages": [HumanMessage(content=user_message)]}
     config = {
         "configurable": {"thread_id": current_thread},
-        "metadata": {"thread_id": current_thread},
+        "metadata": {"thread_id": current_thread, "user_id": user_id},
         "tags": ["streamlit"],
         "run_name": "chat_turn",
     }

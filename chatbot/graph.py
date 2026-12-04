@@ -73,8 +73,9 @@ graph.add_edge("tools", "chat_node")
 chatbot = graph.compile(checkpointer=checkpointer)
 
 
-def retrieve_all_threads():
-    return list(dict.fromkeys(i.config["configurable"]["thread_id"] for i in checkpointer.list(None)))
+def retrieve_all_threads(user_id):
+    checkpoints = checkpointer.list(None, filter={"user_id": user_id})
+    return list(dict.fromkeys(i.config["configurable"]["thread_id"] for i in checkpoints))
 
 
 def get_thread_title(thread_id):
