@@ -55,6 +55,8 @@ pool = ConnectionPool(
     conninfo=DATABASE_URL,
     max_size=10,
     open=True,
+    check=ConnectionPool.check_connection,
+    max_idle=120,
     kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
 )
 atexit.register(pool.close)
